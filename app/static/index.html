@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quishing-to-Incident | SOC Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b1019;
+      --bg-elev: #111827;
+      --card: #151e2e;
+      --card-hover: #1a2538;
+      --border: #25324a;
+      --text: #e6edf7;
+      --muted: #92a2bc;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --danger: #f43f5e;
+      --danger-soft: rgba(244, 63, 94, 0.16);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.16);
+      --ok: #10b981;
+      --ok-soft: rgba(16, 185, 129, 0.16);
+      --mono: "Cascadia Mono", Consolas, "Courier New", monospace;
+      --sans: "Segoe UI", "Nirmala UI", system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background:
+        radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 4%, rgba(244, 63, 94, 0.07), transparent 32%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 18px 20px 40px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0ea5e9, #f43f5e);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: 0.5px;
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.25);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .subtitle {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--ok-soft);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      font-weight: 600;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--card-hover);
+      border-color: #3a4e70;
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      border-color: #38bdf8;
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .btn-danger-ghost {
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.35);
+      background: rgba(244, 63, 94, 0.08);
+    }
+
+    .btn-danger-ghost:hover:not(:disabled) {
+      background: rgba(244, 63, 94, 0.18);
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 1080px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 580px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 15px;
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .kpi-val {
+      font-size: 26px;
+      font-weight: 700;
+      margin-top: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .c-danger { color: #fb7185; }
+    .c-warn { color: #fbbf24; }
+    .c-ok { color: #34d399; }
+    .c-accent { color: #38bdf8; }
+
+    /* Attack Flow Pipeline */
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .flow-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr auto 1fr;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    @media (max-width: 980px) {
+      .flow-grid { grid-template-columns: 1fr; }
+      .flow-arrow { transform: rotate(90deg); justify-self: center; }
+    }
+
+    .flow-step {
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      border-radius: 10px;
+      padding: 11px 12px;
+      transition: all 0.25s ease;
+    }
+
+    .flow-step .step-num {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .flow-step .step-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      margin: 3px 0 2px;
+    }
+
+    .flow-step .step-tool {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .flow-step.danger {
+      border-color: rgba(244, 63, 94, 0.7);
+      background: linear-gradient(180deg, rgba(244, 63, 94, 0.14), rgba(17, 24, 39, 0.95));
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.12);
+    }
+
+    .flow-step.warn {
+      border-color: rgba(245, 158, 11, 0.65);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.13), rgba(17, 24, 39, 0.95));
+    }
+
+    .flow-step.ok {
+      border-color: rgba(16, 185, 129, 0.65);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.12), rgba(17, 24, 39, 0.95));
+    }
+
+    .flow-arrow {
+      display: flex;
+      align-items: center;
+      color: var(--muted);
+      font-size: 18px;
+      font-weight: 700;
+      user-select: none;
+    }
+
+    /* Scanner Bar */
+    .scanner-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .scanner-grid { grid-template-columns: 1fr; }
+    }
+
+    .dropzone {
+      border: 1.5px dashed #3a4e70;
+      background: var(--bg-elev);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .file-info {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .file-info strong {
+      color: var(--text);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    select {
+      font-family: inherit;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12.5px;
+    }
+
+    .sample-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip-btn {
+      font-size: 12px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+    }
+
+    .chip-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: #7dd3fc;
+    }
+
+    .scan-banner {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      display: none;
+      font-size: 13px;
+    }
+
+    .scan-banner.show { display: block; }
+    .scan-banner.danger { border-color: rgba(244, 63, 94, 0.5); background: var(--danger-soft); }
+    .scan-banner.warn { border-color: rgba(245, 158, 11, 0.5); background: var(--warn-soft); }
+    .scan-banner.ok { border-color: rgba(16, 185, 129, 0.5); background: var(--ok-soft); }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 8px;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+    }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* Incidents Split View */
+    .incidents-layout {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 960px) {
+      .incidents-layout { grid-template-columns: 1fr; }
+    }
+
+    .inc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .inc-item {
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 10px;
+      padding: 12px 13px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .inc-item:hover { background: var(--card-hover); }
+    .inc-item.selected {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .inc-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .mono { font-family: var(--mono); }
+
+    .badge {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .badge-critical, .badge-high, .badge-phishing, .badge-danger {
+      background: var(--danger-soft);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.45);
+    }
+
+    .badge-medium, .badge-warn {
+      background: var(--warn-soft);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+
+    .badge-low, .badge-safe, .badge-ok {
+      background: var(--ok-soft);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+
+    .badge-lang {
+      background: var(--accent-soft);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+    }
+
+    .story-box {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.10), rgba(244, 63, 94, 0.08));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin: 14px 0;
+    }
+
+    .story-box p {
+      margin: 6px 0 0;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    @media (max-width: 780px) {
+      .detail-grid { grid-template-columns: 1fr; }
+    }
+
+    .subcard {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px;
+    }
+
+    .subcard h4 {
+      margin: 0 0 10px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+    }
+
+    /* Timeline */
+    .timeline {
+      list-style: none;
+      margin: 0;
+      padding: 0 0 0 14px;
+      border-left: 2px solid var(--border);
+    }
+
+    .timeline li {
+      position: relative;
+      padding: 0 0 12px 12px;
+      font-size: 12.5px;
+    }
+
+    .timeline li:last-child { padding-bottom: 0; }
+
+    .timeline li::before {
+      content: "";
+      position: absolute;
+      left: -20px;
+      top: 4px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--bg-elev);
+    }
+
+    .timeline li.danger-dot::before { background: var(--danger); }
+
+    .timeline .tl-time {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .timeline .tl-stage {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* SHAP Bars */
+    .shap-row {
+      margin-bottom: 10px;
+    }
+
+    .shap-row:last-child { margin-bottom: 0; }
+
+    .shap-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      margin-bottom: 4px;
+    }
+
+    .shap-track {
+      height: 8px;
+      background: #0c121e;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #1e2a3f;
+    }
+
+    .shap-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .shap-fill.risk { background: linear-gradient(90deg, #e11d48, #fb7185); }
+    .shap-fill.safe { background: linear-gradient(90deg, #059669, #34d399); }
+
+    /* Actions checklist */
+    .action-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .action-list label {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    .action-list input:checked + span {
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+
+    /* Code pills / safe URLs */
+    .safe-url {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 12px;
+      background: #0b111c;
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 6px;
+      color: #bae6fd;
+      word-break: break-all;
+    }
+
+    .phrase-tag {
+      display: inline-block;
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--warn-soft);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      margin: 2px 4px 2px 0;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--bg-elev);
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr.clickable:hover { background: var(--card-hover); cursor: pointer; }
+
+    /* Metrics Tab */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 820px) {
+      .metrics-grid { grid-template-columns: 1fr; }
+    }
+
+    .cm-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .cm-cell {
+      padding: 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      text-align: center;
+    }
+
+    .cm-cell .num { font-size: 28px; font-weight: 800; }
+    .cm-cell .lbl { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .empty {
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      background: var(--card);
+      font-size: 13.5px;
+    }
+
+    #toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #38bdf8;
+      padding: 10px 15px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
+      z-index: 999;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .kv-list {
+      display: grid;
+      grid-template-columns: 130px 1fr;
+      gap: 6px 10px;
+      font-size: 12.5px;
+    }
+    .kv-list .k { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">Q2I</div>
+        <div>
+          <h1>Quishing-to-Incident</h1>
+          <div class="subtitle">Offline QR Phishing &amp; Login Correlation Dashboard &bull; Team Coding Crabs (Firewall Zero)</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="pill-status"><span class="dot"></span> Offline Sandbox Active</span>
+        <button id="runDemoBtn" class="btn-primary">Run Full Demo</button>
+        <button id="resetBtn" class="btn-danger-ghost">Clear Alerts</button>
+      </div>
+    </header>
+
+    <!-- KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Scanned Files</div>
+        <div id="kpiAlerts" class="kpi-val c-accent">0</div>
+        <div id="kpiAlertsSub" class="kpi-sub">0 quishing &bull; 0 safe</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Suspicious Logins</div>
+        <div id="kpiLogins" class="kpi-val c-warn">0</div>
+        <div id="kpiLoginsSub" class="kpi-sub">of 0 login events</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Correlated Incidents</div>
+        <div id="kpiIncidents" class="kpi-val c-danger">0</div>
+        <div id="kpiIncidentsSub" class="kpi-sub">0 critical</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Model Accuracy</div>
+        <div id="kpiAcc" class="kpi-val c-ok">&mdash;</div>
+        <div id="kpiAccSub" class="kpi-sub">FPR: &mdash; &bull; Demo Corr: &mdash;</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Pipeline Latency</div>
+        <div id="kpiLatency" class="kpi-val c-accent">&mdash;</div>
+        <div id="kpiLatencySub" class="kpi-sub">offline-grounded-narrator</div>
+      </div>
+    </section>
+
+    <!-- Attack Flow -->
+    <section class="panel">
+      <div class="panel-title">
+        <span>Live Attack Flow Pipeline</span>
+        <span id="flowCaption" style="font-weight:500; text-transform:none; letter-spacing:0;">Select an incident or scan a file to trace the path</span>
+      </div>
+      <div class="flow-grid">
+        <div id="flow1" class="flow-step">
+          <div class="step-num">Step 1</div>
+          <div class="step-name">Offline QR Extraction</div>
+          <div class="step-tool">PyMuPDF + OpenCV + zxing-cpp</div>
+        </div>
+        <div class="flow-arrow">&rarr;</div>
+        <div id="flow2" class="flow-step">
+          <div class="step-num">Step 2</div>
+          <div class="step-name">Phish &amp; Lure Scorer</div>
+          <div class="step-tool">XGBoost + SHAP + EN/HI/MR</div>
+        </div>
+        <div class="flow-arrow">&rarr;</div>
+        <div id="flow3" class="flow-step">
+          <div class="step-num">Step 3</div>
+          <div class="step-name">Login Anomaly Check</div>
+          <div class="step-tool">Isolation Forest + Geo-Speed</div>
+        </div>
+        <div class="flow-arrow">&rarr;</div>
+        <div id="flow4" class="flow-step">
+          <div class="step-num">Step 4</div>
+          <div class="step-name">Incident Correlator</div>
+          <div class="step-tool">SQLite + DuckDB SQL Join</div>
+        </div>
+        <div class="flow-arrow">&rarr;</div>
+        <div id="flow5" class="flow-step">
+          <div class="step-num">Step 5</div>
+          <div class="step-name">AI Incident Story</div>
+          <div class="step-tool">Triggered only on incidents</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scanner Panel -->
+    <section class="panel">
+      <div class="panel-title">
+        <span>Offline Artifact Scanner</span>
+        <span style="font-weight:500; text-transform:none; letter-spacing:0;">QR links are decoded safely as text and never visited</span>
+      </div>
+      <div class="scanner-grid">
+        <div>
+          <div id="dropzone" class="dropzone">
+            <div class="file-info">
+              <strong id="selectedFileName">Drop a .pdf, .eml, or QR image here</strong>
+              <span>Max 10 MB &bull; processed locally on this laptop</span>
+            </div>
+            <div class="controls-row">
+              <input id="fileInput" type="file" accept=".pdf,.eml,.png,.jpg,.jpeg,.webp,.bmp" hidden />
+              <button type="button" id="browseBtn">Choose File</button>
+              <select id="windowSelect" title="Correlation time window">
+                <option value="30">Window: 30m</option>
+                <option value="60">Window: 60m</option>
+                <option value="120" selected>Window: 120m</option>
+                <option value="360">Window: 360m</option>
+              </select>
+              <button type="button" id="analyzeBtn" class="btn-primary">Analyze</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:8px; font-weight:600;">Quick-scan built-in samples:</div>
+          <div id="sampleChips" class="sample-chips"></div>
+        </div>
+      </div>
+      <div id="scanBanner" class="scan-banner"></div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="incidentsTab">Incidents</button>
+      <button class="tab-btn" data-tab="alertsTab">Scanned Alerts</button>
+      <button class="tab-btn" data-tab="loginsTab">Login Anomalies</button>
+      <button class="tab-btn" data-tab="metricsTab">Model &amp; Evaluation Metrics</button>
+    </nav>
+
+    <!-- Tab 1: Incidents -->
+    <section id="incidentsTab" class="tab-pane active">
+      <div id="incidentsContent"></div>
+    </section>
+
+    <!-- Tab 2: Alerts -->
+    <section id="alertsTab" class="tab-pane">
+      <div id="alertsContent"></div>
+      <div id="alertDetailBox" style="margin-top:14px;"></div>
+    </section>
+
+    <!-- Tab 3: Logins -->
+    <section id="loginsTab" class="tab-pane">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:10px; flex-wrap:wrap;">
+        <div style="font-size:13px; color:var(--muted);">Synthetic login telemetry scored with Isolation Forest + impossible-travel checks.</div>
+        <label style="font-size:12.5px; cursor:pointer; display:flex; align-items:center; gap:6px;">
+          <input id="anomaliesOnlyChk" type="checkbox" checked />
+          Show suspicious logins only
+        </label>
+      </div>
+      <div id="loginsContent"></div>
+    </section>
+
+    <!-- Tab 4: Metrics -->
+    <section id="metricsTab" class="tab-pane">
+      <div id="metricsContent"></div>
+    </section>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    const state = {
+      data: null,
+      selectedIncidentId: null,
+      selectedAlertFilename: null,
+      selectedFile: null,
+      toastTimer: null,
+    };
+
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(state.toastTimer);
+      state.toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function getWindowMinutes() {
+      return Number(document.getElementById("windowSelect").value || 120);
+    }
+
+    function setFlowState(mode, caption) {
+      const ids = ["flow1", "flow2", "flow3", "flow4", "flow5"];
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        el.classList.remove("danger", "warn", "ok");
+      });
+      if (mode === "incident") {
+        ids.forEach(id => document.getElementById(id).classList.add("danger"));
+      } else if (mode === "quishing_only") {
+        document.getElementById("flow1").classList.add("warn");
+        document.getElementById("flow2").classList.add("warn");
+      } else if (mode === "safe") {
+        document.getElementById("flow1").classList.add("ok");
+        document.getElementById("flow2").classList.add("ok");
+      }
+      document.getElementById("flowCaption").textContent = caption || "Select an incident or scan a file to trace the path";
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.id === tabId));
+    }
+
+    function renderShapBars(reasons) {
+      if (!reasons || !reasons.length) {
+        return `<div style="font-size:12.5px; color:var(--muted);">No QR URL features scored.</div>`;
+      }
+      const maxAbs = Math.max(...reasons.map(r => Math.abs(Number(r.shap_value) || 0)), 0.01);
+      return reasons.map(r => {
+        const sv = Number(r.shap_value) || 0;
+        const pct = Math.max(6, Math.round((Math.abs(sv) / maxAbs) * 100));
+        const cls = sv > 0 ? "risk" : "safe";
+        const sign = sv > 0 ? "+" : "";
+        return `
+          <div class="shap-row">
+            <div class="shap-head">
+              <span>${escapeHtml(r.reason || r.label || r.feature)}</span>
+              <span class="mono ${sv > 0 ? "c-danger" : "c-ok"}">${sign}${sv.toFixed(3)}</span>
+            </div>
+            <div class="shap-track">
+              <div class="shap-fill ${cls}" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderKPIs(data) {
+      const m = data.metrics || {};
+      const c = m.counts || {};
+      const mm = m.model_metrics || {};
+      const criticalCount = (data.incidents || []).filter(i => i.severity === "CRITICAL").length;
+
+      document.getElementById("kpiAlerts").textContent = c.total_alerts ?? 0;
+      document.getElementById("kpiAlertsSub").textContent =
+        `${c.quishing_alerts ?? 0} quishing • ${c.safe_alerts ?? 0} safe`;
+
+      document.getElementById("kpiLogins").textContent = c.anomalous_logins ?? 0;
+      document.getElementById("kpiLoginsSub").textContent = `of ${c.total_logins ?? 0} login events`;
+
+      document.getElementById("kpiIncidents").textContent = c.correlated_incidents ?? 0;
+      document.getElementById("kpiIncidentsSub").textContent = `${criticalCount} critical`;
+
+      const acc = typeof mm.accuracy === "number" ? `${(mm.accuracy * 100).toFixed(1)}%` : "—";
+      const fpr = typeof mm.false_positive_rate === "number" ? `${(mm.false_positive_rate * 100).toFixed(1)}%` : "—";
+      const demoCorr = typeof m.demo_correlation_accuracy_pct === "number"
+        ? `${m.demo_correlation_accuracy_pct.toFixed(1)}%` : "—";
+      document.getElementById("kpiAcc").textContent = acc;
+      document.getElementById("kpiAccSub").textContent = `FPR: ${fpr} • Demo Corr: ${demoCorr}`;
+
+      const corrMs = Number(m.last_correlation_ms || 0);
+      document.getElementById("kpiLatency").textContent = corrMs > 0 ? `${corrMs.toFixed(1)} ms` : "Ready";
+      document.getElementById("kpiLatencySub").textContent = m.narrator_mode || "offline-grounded-narrator";
+    }
+
+    function renderIncidents(data) {
+      const wrap = document.getElementById("incidentsContent");
+      const incidents = data.incidents || [];
+      if (!incidents.length) {
+        wrap.innerHTML = `<div class="empty">No correlated incidents yet. Click <strong>Run Full Demo</strong> above or scan one of the sample phishing files.</div>`;
+        setFlowState("idle", "No active correlated incident selected");
+        return;
+      }
+
+      if (!state.selectedIncidentId || !incidents.some(i => i.incident_id === state.selectedIncidentId)) {
+        state.selectedIncidentId = incidents[0].incident_id;
+      }
+      const active = incidents.find(i => i.incident_id === state.selectedIncidentId);
+      setFlowState("incident", `${active.incident_id}: ${active.filename} → ${active.location} (${active.minutes_after_email >= 0 ? "+" : ""}${active.minutes_after_email} min)`);
+
+      const listHtml = incidents.map(inc => `
+        <div class="inc-item ${inc.incident_id === active.incident_id ? "selected" : ""}" data-inc-id="${escapeHtml(inc.incident_id)}">
+          <div class="inc-item-top">
+            <span class="mono" style="font-weight:700; font-size:12.5px;">${escapeHtml(inc.incident_id)}</span>
+            <span class="badge badge-${escapeHtml((inc.severity || "high").toLowerCase())}">${escapeHtml(inc.severity)} ${inc.incident_score}</span>
+          </div>
+          <div style="font-size:13px; font-weight:600;">${escapeHtml(inc.user_email)}</div>
+          <div style="font-size:12px; color:var(--muted); margin-top:3px;">
+            ${escapeHtml(inc.filename)} &bull; <span class="badge badge-lang">${escapeHtml(inc.language)}</span>
+          </div>
+          <div style="font-size:11.5px; color:var(--muted); margin-top:4px;">
+            &rarr; ${escapeHtml(inc.location)} (${inc.minutes_after_email >= 0 ? "+" : ""}${inc.minutes_after_email} min)
+          </div>
+        </div>
+      `).join("");
+
+      const ev = active.evidence || {};
+      const phrasesHtml = (ev.matched_phrases || []).length
+        ? ev.matched_phrases.map(p => `<span class="phrase-tag">${escapeHtml(p)}</span>`).join("")
+        : `<span style="color:var(--muted); font-size:12px;">None matched</span>`;
+
+      const timelineHtml = (active.timeline || []).map((t, idx) => `
+        <li class="${idx >= 2 ? "danger-dot" : ""}">
+          <div class="tl-time">${escapeHtml(t.time)}</div>
+          <div class="tl-stage">${escapeHtml(t.stage)}</div>
+          <div style="color:var(--muted);">${escapeHtml(t.detail)}</div>
+        </li>
+      `).join("");
+
+      const actionsHtml = (active.recommended_actions || []).map((act, idx) => `
+        <li>
+          <label>
+            <input type="checkbox" id="act_${idx}" />
+            <span>${escapeHtml(act)}</span>
+          </label>
+        </li>
+      `).join("");
+
+      const loginReasonsHtml = (ev.login_reasons || []).map(r => `<li style="margin-bottom:4px;">${escapeHtml(r)}</li>`).join("");
+
+      wrap.innerHTML = `
+        <div class="incidents-layout">
+          <div class="inc-list">${listHtml}</div>
+          <div class="panel" style="margin-bottom:0;">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:10px;">
+              <div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span class="mono" style="font-size:18px; font-weight:800;">${escapeHtml(active.incident_id)}</span>
+                  <span class="badge badge-${escapeHtml((active.severity || "high").toLowerCase())}">${escapeHtml(active.severity)} &bull; ${active.incident_score}/100</span>
+                  <span class="badge badge-lang">${escapeHtml(active.language)}</span>
+                </div>
+                <div style="font-size:13px; color:var(--muted); margin-top:4px;">
+                  Target: <strong style="color:var(--text);">${escapeHtml(active.user_email)}</strong>
+                  &bull; Login: <strong style="color:var(--text);">${escapeHtml(active.location)}</strong>
+                  (${active.minutes_after_email >= 0 ? "+" : ""}${active.minutes_after_email} min after email)
+                </div>
+              </div>
+              <div style="text-align:right; font-size:12px; color:var(--muted);">
+                <div>Device: <span class="mono" style="color:var(--text);">${escapeHtml(active.device)}</span></div>
+                <div>IP: <span class="mono" style="color:var(--text);">${escapeHtml(active.ip_address)}</span></div>
+              </div>
+            </div>
+
+            <div class="story-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="font-size:11.5px; text-transform:uppercase; letter-spacing:0.6px; color:#7dd3fc; font-weight:700;">AI Incident Story (2-Sentence Summary)</span>
+                <span class="mono" style="font-size:11px; color:var(--muted);">${escapeHtml(active.narrator_mode || "offline-grounded-narrator")}</span>
+              </div>
+              <p>${escapeHtml(active.narrative || "Summary not generated yet.")}</p>
+            </div>
+
+            <div class="detail-grid">
+              <div class="subcard">
+                <h4>Attack Timeline</h4>
+                <ul class="timeline">${timelineHtml}</ul>
+              </div>
+              <div class="subcard">
+                <h4>Recommended Actions</h4>
+                <ul class="action-list">${actionsHtml || "<li>No actions listed.</li>"}</ul>
+              </div>
+              <div class="subcard">
+                <h4>SHAP URL Explanation (Score: ${escapeHtml(ev.url_risk_score ?? 0)}/100)</h4>
+                <div style="margin-bottom:10px;">
+                  <div style="font-size:11.5px; color:var(--muted); margin-bottom:4px;">Decoded QR URL (inert text, not clickable):</div>
+                  <div class="safe-url">${escapeHtml(active.qr_url || "none")}</div>
+                </div>
+                ${renderShapBars(ev.shap_reasons || [])}
+              </div>
+              <div class="subcard">
+                <h4>Message &amp; Login Evidence</h4>
+                <div class="kv-list" style="margin-bottom:10px;">
+                  <div class="k">File</div><div class="mono">${escapeHtml(active.filename)}</div>
+                  <div class="k">Sender</div><div class="mono">${escapeHtml(ev.sender || "unknown")}</div>
+                  <div class="k">Subject</div><div>${escapeHtml(ev.subject || "—")}</div>
+                  <div class="k">Travel</div><div>${Number(active.distance_km || 0).toFixed(0)} km (${Number(active.speed_kmh || 0).toFixed(0)} km/h)</div>
+                </div>
+                <div style="font-size:11.5px; color:var(--muted); margin-bottom:4px;">Urgency phrases detected:</div>
+                <div style="margin-bottom:10px;">${phrasesHtml}</div>
+                <div style="font-size:11.5px; color:var(--muted); margin-bottom:4px;">Login anomaly signals (${escapeHtml(ev.login_anomaly_score ?? 0)}/100):</div>
+                <ul style="margin:0; padding-left:18px; font-size:12.5px;">${loginReasonsHtml}</ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      wrap.querySelectorAll(".inc-item").forEach(item => {
+        item.addEventListener("click", () => {
+          state.selectedIncidentId = item.dataset.incId;
+          renderIncidents(state.data);
+        });
+      });
+    }
+
+    function renderAlerts(data) {
+      const wrap = document.getElementById("alertsContent");
+      const detail = document.getElementById("alertDetailBox");
+      const alerts = data.alerts || [];
+      if (!alerts.length) {
+        wrap.innerHTML = `<div class="empty">No scanned files yet. Upload a PDF/EML/image or click a sample chip above.</div>`;
+        detail.innerHTML = "";
+        return;
+      }
+
+      const rows = alerts.map(a => {
+        const verdict = a.is_quishing ? "QUISHING" : "SAFE";
+        const bCls = a.is_quishing ? "badge-phishing" : "badge-safe";
+        const qr = (a.qr_urls && a.qr_urls[0]) ? a.qr_urls[0] : "No QR decoded";
+        return `
+          <tr class="clickable" data-alert-file="${escapeHtml(a.filename)}">
+            <td class="mono"><strong>${escapeHtml(a.filename)}</strong></td>
+            <td><span class="badge ${bCls}">${verdict}</span></td>
+            <td><strong>${Number(a.combined_risk_score).toFixed(1)}</strong>/100</td>
+            <td><span class="badge badge-lang">${escapeHtml(a.language || "—")}</span></td>
+            <td class="mono">${escapeHtml(a.recipient || "—")}</td>
+            <td class="mono" style="font-size:11.5px;">${escapeHtml(a.decoder_used || "none")}</td>
+            <td><span class="safe-url" style="font-size:11px;">${escapeHtml(qr)}</span></td>
+          </tr>
+        `;
+      }).join("");
+
+      wrap.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>File</th><th>Verdict</th><th>Risk Score</th><th>Language</th>
+                <th>Recipient</th><th>Decoder</th><th>Decoded QR URL (inert)</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+
+      wrap.querySelectorAll("tr.clickable").forEach(tr => {
+        tr.addEventListener("click", () => {
+          state.selectedAlertFilename = tr.dataset.alertFile;
+          renderAlertDetail(alerts.find(x => x.filename === state.selectedAlertFilename));
+        });
+      });
+
+      const selected = alerts.find(x => x.filename === state.selectedAlertFilename) || alerts[0];
+      renderAlertDetail(selected);
+    }
+
+    function renderAlertDetail(a) {
+      const box = document.getElementById("alertDetailBox");
+      if (!a) { box.innerHTML = ""; return; }
+      const phrases = (a.matched_phrases || []).length
+        ? a.matched_phrases.map(p => `<span class="phrase-tag">${escapeHtml(p)}</span>`).join("")
+        : `<span style="color:var(--muted); font-size:12px;">No urgent phrases detected</span>`;
+      box.innerHTML = `
+        <div class="panel" style="margin-bottom:0;">
+          <div class="panel-title">
+            <span>Alert Inspector: ${escapeHtml(a.filename)}</span>
+            <span style="font-weight:500; text-transform:none;">Urgency Score: ${Number(a.urgency_score || 0).toFixed(0)}/100</span>
+          </div>
+          <div class="detail-grid" style="margin-top:0;">
+            <div class="subcard">
+              <h4>SHAP Top Features</h4>
+              ${renderShapBars(a.top_reasons || [])}
+            </div>
+            <div class="subcard">
+              <h4>Extracted Text Preview &amp; Phrases</h4>
+              <div style="margin-bottom:8px;">${phrases}</div>
+              <div style="font-size:12px; color:var(--muted); white-space:pre-wrap; background:#0b111c; padding:10px; border-radius:8px; border:1px solid var(--border); max-height:140px; overflow:auto;">${escapeHtml(a.text_excerpt || "(No text extracted)")}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLogins(data) {
+      const wrap = document.getElementById("loginsContent");
+      const onlyAnom = document.getElementById("anomaliesOnlyChk").checked;
+      let logins = data.logins || [];
+      if (onlyAnom) logins = logins.filter(l => l.is_anomalous);
+
+      if (!logins.length) {
+        wrap.innerHTML = `<div class="empty">No logins match this filter.</div>`;
+        return;
+      }
+
+      const rows = logins.map(l => {
+        const bCls = l.is_anomalous ? "badge-danger" : "badge-safe";
+        const reasons = (l.reasons || []).length
+          ? l.reasons.map(r => escapeHtml(r)).join("<br/>")
+          : `<span style="color:var(--muted);">Normal baseline</span>`;
+        return `
+          <tr>
+            <td class="mono" style="white-space:nowrap;">${escapeHtml(l.timestamp)}</td>
+            <td class="mono">${escapeHtml(l.user_email)}</td>
+            <td>${escapeHtml(l.city)}, ${escapeHtml(l.country)}</td>
+            <td class="mono">${escapeHtml(l.device)}</td>
+            <td class="mono">${escapeHtml(l.ip_address)}</td>
+            <td><span class="badge ${bCls}">${Number(l.anomaly_score).toFixed(1)}/100</span></td>
+            <td style="font-size:12px;">${reasons}</td>
+          </tr>
+        `;
+      }).join("");
+
+      wrap.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Timestamp</th><th>User</th><th>Location</th><th>Device</th>
+                <th>IP Address</th><th>Anomaly Score</th><th>Signals</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderMetrics(data) {
+      const wrap = document.getElementById("metricsContent");
+      const m = data.metrics || {};
+      const mm = m.model_metrics || {};
+      const cm = mm.confusion_matrix || { tn: 0, fp: 0, fn: 0, tp: 0 };
+      const fmt = v => typeof v === "number" ? `${(v * 100).toFixed(1)}%` : "—";
+
+      wrap.innerHTML = `
+        <div class="metrics-grid">
+          <div class="panel" style="margin-bottom:0;">
+            <div class="panel-title"><span>XGBoost URL Classifier Metrics</span></div>
+            <div class="kv-list" style="font-size:13.5px; gap:10px 16px;">
+              <div class="k">Dataset</div><div class="mono">${escapeHtml(mm.dataset || "N/A")}</div>
+              <div class="k">Train / Test Split</div><div>${mm.train_samples ?? 0} / ${mm.test_samples ?? 0} URLs</div>
+              <div class="k">Precision</div><div class="c-ok"><strong>${fmt(mm.precision)}</strong></div>
+              <div class="k">Recall</div><div class="c-ok"><strong>${fmt(mm.recall)}</strong></div>
+              <div class="k">F1 Score</div><div class="c-ok"><strong>${fmt(mm.f1_score)}</strong></div>
+              <div class="k">False Positive Rate</div><div class="c-accent"><strong>${fmt(mm.false_positive_rate)}</strong></div>
+              <div class="k">Demo Correlation</div><div class="c-accent"><strong>${typeof m.demo_correlation_accuracy_pct === "number" ? m.demo_correlation_accuracy_pct.toFixed(1) + "%" : "Run Full Demo to compute"}</strong></div>
+              <div class="k">DuckDB Join Latency</div><div class="mono">${Number(m.last_correlation_ms || 0).toFixed(2)} ms</div>
+              <div class="k">AI Narrator Mode</div><div class="mono">${escapeHtml(m.narrator_mode || "offline-grounded-narrator")}</div>
+            </div>
+            <div style="margin-top:14px; font-size:12px; color:var(--muted);">
+              Note: Metrics reflect the offline synthetic benchmark bundled for safe reproducible demo evaluation.
+            </div>
+          </div>
+          <div class="panel" style="margin-bottom:0;">
+            <div class="panel-title"><span>Confusion Matrix (Test Set)</span></div>
+            <div class="cm-grid">
+              <div class="cm-cell">
+                <div class="num c-ok">${cm.tn}</div>
+                <div class="lbl">True Negatives (Safe &rarr; Safe)</div>
+              </div>
+              <div class="cm-cell">
+                <div class="num c-warn">${cm.fp}</div>
+                <div class="lbl">False Positives (Safe &rarr; Phish)</div>
+              </div>
+              <div class="cm-cell">
+                <div class="num c-danger">${cm.fn}</div>
+                <div class="lbl">False Negatives (Phish &rarr; Safe)</div>
+              </div>
+              <div class="cm-cell">
+                <div class="num c-ok">${cm.tp}</div>
+                <div class="lbl">True Positives (Phish &rarr; Phish)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAll(data) {
+      state.data = data;
+      renderKPIs(data);
+      renderIncidents(data);
+      renderAlerts(data);
+      renderLogins(data);
+      renderMetrics(data);
+    }
+
+    function showScanBanner(res) {
+      const banner = document.getElementById("scanBanner");
+      const scan = res.scan || {};
+      const a = res.assessment || {};
+      const matched = res.matched_incidents || [];
+      const ta = a.text_analysis || {};
+      const qr = (scan.qr_urls && scan.qr_urls[0]) ? scan.qr_urls[0] : "None detected";
+      const tm = res.timing_ms || {};
+
+      banner.classList.remove("danger", "warn", "ok");
+      let cls = "ok";
+      let statusMsg = "Safe artifact — no quishing threat detected.";
+      if (matched.length > 0) {
+        cls = "danger";
+        statusMsg = `Linked to ${matched[0].incident_id} (${matched[0].severity} — login from ${matched[0].location} ${matched[0].minutes_after_email >= 0 ? "+" : ""}${matched[0].minutes_after_email} min later)!`;
+        state.selectedIncidentId = matched[0].incident_id;
+        setFlowState("incident", statusMsg);
+      } else if (a.is_quishing) {
+        cls = "warn";
+        statusMsg = "Quishing threat detected — no matching anomalous login found in selected time window.";
+        setFlowState("quishing_only", statusMsg);
+      } else {
+        setFlowState("safe", `${scan.filename}: verified safe (${a.combined_risk_score}/100)`);
+      }
+
+      banner.classList.add("show", cls);
+      banner.innerHTML = `
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-bottom:4px;">
+          <strong>${escapeHtml(scan.filename)} &mdash; ${escapeHtml(statusMsg)}</strong>
+          <span class="mono" style="font-size:11.5px;">Total: ${Number(tm.total_ms || 0).toFixed(1)} ms | DuckDB: ${Number(tm.correlation_ms || 0).toFixed(1)} ms</span>
+        </div>
+        <div style="font-size:12px;">
+          Risk: <strong>${Number(a.combined_risk_score || 0).toFixed(1)}/100</strong> (${escapeHtml(a.risk_level || "LOW")})
+          &bull; Language: <strong>${escapeHtml(ta.language || "English")}</strong>
+          &bull; Decoder: <span class="mono">${escapeHtml(scan.decoder_used || "none")}</span>
+          &bull; QR URL: <span class="safe-url" style="padding:1px 6px; font-size:11px;">${escapeHtml(qr)}</span>
+        </div>
+      `;
+    }
+
+    async function loadSamples() {
+      const resp = await fetch("/api/samples");
+      const json = await resp.json();
+      const wrap = document.getElementById("sampleChips");
+      const samples = (json.samples || []).filter(s => s.type === "pdf" || s.type === "eml");
+      if (!samples.length) {
+        wrap.innerHTML = `<span style="font-size:12px; color:var(--muted);">No sample files found in data/.</span>`;
+        return;
+      }
+      wrap.innerHTML = samples.map(s => `
+        <button type="button" class="chip-btn" data-sample="${escapeHtml(s.filename)}">
+          ${escapeHtml(s.filename)}
+        </button>
+      `).join("");
+
+      wrap.querySelectorAll(".chip-btn").forEach(btn => {
+        btn.addEventListener("click", () => scanSample(btn.dataset.sample, btn));
+      });
+    }
+
+    async function loadDashboard() {
+      const resp = await fetch("/api/dashboard");
+      const json = await resp.json();
+      renderAll(json);
+    }
+
+    async function runDemo() {
+      const btn = document.getElementById("runDemoBtn");
+      btn.disabled = true;
+      btn.textContent = "Running...";
+      try {
+        const resp = await fetch(`/api/run-demo?window_minutes=${getWindowMinutes()}`, { method: "POST" });
+        const json = await resp.json();
+        renderAll(json);
+        switchTab("incidentsTab");
+        showToast(`Demo complete: ${json.incidents.length} incident(s) correlated in ${json.timing_ms.correlation_ms} ms`);
+      } catch (err) {
+        showToast("Error running demo: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Run Full Demo";
+      }
+    }
+
+    async function scanSample(filename, btn) {
+      if (btn) btn.disabled = true;
+      try {
+        const resp = await fetch(
+          `/api/scan-sample/${encodeURIComponent(filename)}?window_minutes=${getWindowMinutes()}`,
+          { method: "POST" }
+        );
+        const json = await resp.json();
+        if (!resp.ok) throw new Error(json.detail || "Scan failed");
+        state.selectedAlertFilename = filename;
+        await loadDashboard();
+        showScanBanner(json);
+        if (json.matched_incidents && json.matched_incidents.length) {
+          switchTab("incidentsTab");
+        } else {
+          switchTab("alertsTab");
+        }
+        showToast(`Scanned ${filename}`);
+      } catch (err) {
+        showToast("Error: " + err.message);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function uploadAndScan() {
+      if (!state.selectedFile) {
+        showToast("Choose a .pdf, .eml, or image file first.");
+        return;
+      }
+      const btn = document.getElementById("analyzeBtn");
+      btn.disabled = true;
+      btn.textContent = "Scanning...";
+      try {
+        const form = new FormData();
+        form.append("file", state.selectedFile);
+        const resp = await fetch(`/api/scan?window_minutes=${getWindowMinutes()}`, {
+          method: "POST",
+          body: form,
+        });
+        const json = await resp.json();
+        if (!resp.ok) throw new Error(json.detail || "Upload failed");
+        state.selectedAlertFilename = state.selectedFile.name;
+        await loadDashboard();
+        showScanBanner(json);
+        if (json.matched_incidents && json.matched_incidents.length) {
+          switchTab("incidentsTab");
+        } else {
+          switchTab("alertsTab");
+        }
+        showToast(`Analyzed ${state.selectedFile.name}`);
+      } catch (err) {
+        showToast("Error: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Analyze";
+      }
+    }
+
+    async function resetAlerts() {
+      const resp = await fetch("/api/reset", { method: "POST" });
+      if (resp.ok) {
+        state.selectedIncidentId = null;
+        state.selectedAlertFilename = null;
+        document.getElementById("scanBanner").classList.remove("show");
+        await loadDashboard();
+        showToast("Scanned alerts & incidents cleared.");
+      }
+    }
+
+    // Wire events
+    document.getElementById("runDemoBtn").addEventListener("click", runDemo);
+    document.getElementById("resetBtn").addEventListener("click", resetAlerts);
+    document.getElementById("analyzeBtn").addEventListener("click", uploadAndScan);
+    document.getElementById("browseBtn").addEventListener("click", () => document.getElementById("fileInput").click());
+    document.getElementById("anomaliesOnlyChk").addEventListener("change", () => {
+      if (state.data) renderLogins(state.data);
+    });
+
+    document.getElementById("fileInput").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (file) {
+        state.selectedFile = file;
+        document.getElementById("selectedFileName").textContent = file.name;
+      }
+    });
+
+    const dz = document.getElementById("dropzone");
+    ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => {
+      e.preventDefault();
+      dz.classList.add("dragover");
+    }));
+    ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => {
+      e.preventDefault();
+      dz.classList.remove("dragover");
+    }));
+    dz.addEventListener("drop", e => {
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        state.selectedFile = file;
+        document.getElementById("selectedFileName").textContent = file.name;
+      }
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    // Init
+    (async function init() {
+      await loadSamples();
+      await loadDashboard();
+    })();
+  </script>
+</body>
+</html>

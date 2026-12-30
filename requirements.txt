@@ -1,0 +1,12 @@
+fastapi[standard]
+opencv-python
+zxing-cpp
+pymupdf
+xgboost
+shap
+scikit-learn
+duckdb
+pandas
+numpy
+qrcode
+pillow

@@ -1,0 +1,43 @@
+From: support@upi-kyc-update.example
+To: priya@company.example
+Subject: =?utf-8?b?4KSk4KWB4KSw4KSC4KSkIOCkuOClguCkmuCkqOCkvjog4KSG4KSq4KSV?=
+ =?utf-8?b?4KS+IEtZQyDgpIXgpKrgpKHgpYfgpJ8g4KSV4KSw4KWH4KSCIOCkteCksOCkqA==?=
+ =?utf-8?b?4KS+IOCkluCkvuCkpOCkviDgpKzgpILgpKYg4KS54KWL4KSX4KS+?=
+Date: Tue, 29 Dec 2026 15:10:00 +0530
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============1026847926404610461=="
+
+--===============1026847926404610461==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: base64
+
+4KSq4KWN4KSw4KS/4KSvIOCkl+CljeCksOCkvuCkueCklSwKCuCkhuCkquCkleCkviDgpKzgpYjg
+pILgpJUg4KSW4KS+4KSk4KS+IOCklOCksCBVUEkgMjQg4KSY4KSC4KSf4KWHIOCkruClh+CkgiDg
+pKzgpILgpKYg4KS54KWLIOCknOCkvuCkj+Ckl+CkvuClpCDgpJXgpYPgpKrgpK/gpL4g4KSo4KWA
+4KSa4KWHIOCkpuCkv+CkjyDgpJfgpI8gUVIg4KSV4KWL4KShIOCkleCliyDgpKTgpYHgpLDgpILg
+pKQg4KS44KWN4KSV4KWI4KSoIOCkleCksOCkleClhyDgpIXgpKrgpKjgpL4gS1lDIOCkheCkquCk
+oeClh+CknyDgpJXgpLDgpYfgpILgpaQK
+
+--===============1026847926404610461==
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="verify_qr.png"
+MIME-Version: 1.0
+
+iVBORw0KGgoAAAANSUhEUgAAAZoAAAGaAQAAAAAefbjOAAADE0lEQVR4nO1cW6qjQBCtSoR8GsgC
+shSzs8ssaXYQl5IFDLSfF5Qa6mFrhhmIRCYxfc6H2GqR9ljUq6vDQovR7pbLEEEoACICICIAIgIg
+IgAiAiBiS0RwoNKzivjSjcMLDUzkQ2a+vGR6CwGhFYhoRJGI5Fr3RO1xL3Ktv1l+HPcae+7t/hiF
+gvICiOiyAegqVZBvtQwHMWthl81kvGx6iwChZ4io/hhzk04k7TEJ2Zlf+3n/ECgviYj2ODA1aWBq
+z71eGFiu7zO9RwChNYioRfzDa0RhgUOohccRRCLSr/JLiwChVxHRWiZx1NPOcg07HIS/bpFwGF41
+vWWA0PNxhNxfFOrMfxBLe9YYs75/AJR/MBHkWWVjh6QX6hh6Hjq5k9mNN3+nHYSe1gi51vcHvdMk
+K0r0HkLYtXgYlAc+mYiuIosZvB5BXqYab1w00DQb8arpLQKEVvAapCrQWDZhRsHMw6gHE+A1Pl/3
+KL51skFUrOOWxRGKHGDAa5SjERkWR9gKhxsKNRlxyI+8+TvtILSC16BwE6YH5j9MBdyJ+Bkiy+Li
+CLJgQi1Drk+OajHZENiIcrwGeQgxpZtmHryePdoNaEQ5XoNmSxpeewgnkqsQ8BpFVagoL2i5CoT/
+iIzUtMSNB7xGKVXsfkw37+LJaT3UPQk0oqwKVbKvH0Zhqkd4/hEBBmxEITYiha+YvMasMhExJtY1
+iloN7yui7mSmoGKqf9mSRs82bBIJNzJU23inHYTWIGIvpL0Q1mArYn0yOfvU1jp7BN35RcURErWH
+nIfmdQ0HqtgFCUmuXUdQqT35ze0Qaan309zQVbfJj/tEhYpmy9+5CpFrlsg1St3TRbkDu+41mLA+
+y/AfiCPK29PF2oEdjVS+nUtDTm/Dzo0TG3mnRYDQP4gQ3e3JX2lg748Q3bTh9Wy3IH8TeggQ2ioR
+XRUtlnoYd3uaJ3mL6T0ACD1foSLfkaG7NLQQJdSd5plne+6r+Y4NUF5WrtGPzsE7p6b+CHTeliDE
++GeyTXynHYQcICIAIgIgIgAiAiAi8P+I+A0seZ0D6VvTZAAAAABJRU5ErkJggg==
+
+--===============1026847926404610461==--

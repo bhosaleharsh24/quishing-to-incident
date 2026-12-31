@@ -2,6 +2,7 @@ import json
 import os
 import sqlite3
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -12,7 +13,16 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-DB_PATH = ROOT_DIR / "data" / "incidents.db"
+def _default_db_path() -> Path:
+    override = os.getenv("INCIDENTS_DB_PATH", "").strip()
+    if override:
+        return Path(override)
+    if os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"):
+        return Path(tempfile.gettempdir()) / "incidents.db"
+    return ROOT_DIR / "data" / "incidents.db"
+
+
+DB_PATH = _default_db_path()
 
 
 def _extract_host(url: str) -> str:
@@ -68,6 +78,8 @@ def _build_prompt(inc: dict) -> str:
 
 
 def _try_ollama(prompt: str) -> tuple[str | None, str | None]:
+    if os.getenv("VERCEL") and not os.getenv("OLLAMA_HOST", "").strip():
+        return None, None
     host = os.getenv("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
     model = os.getenv("OLLAMA_MODEL", "").strip()
     try:

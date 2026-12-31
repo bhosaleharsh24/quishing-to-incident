@@ -1,8 +1,10 @@
 import csv
 import json
 import math
+import os
 import sqlite3
 import sys
+import tempfile
 import time
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
@@ -19,7 +21,18 @@ if str(ROOT_DIR) not in sys.path:
 
 DATA_DIR = ROOT_DIR / "data"
 LOGIN_CSV = DATA_DIR / "login_logs.csv"
-DB_PATH = DATA_DIR / "incidents.db"
+
+
+def _default_db_path() -> Path:
+    override = os.getenv("INCIDENTS_DB_PATH", "").strip()
+    if override:
+        return Path(override)
+    if os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"):
+        return Path(tempfile.gettempdir()) / "incidents.db"
+    return DATA_DIR / "incidents.db"
+
+
+DB_PATH = _default_db_path()
 
 
 def _to_epoch(ts: str) -> float:

@@ -34,11 +34,13 @@ from app.phish_model import assess_artifact
 from app.qr_scanner import scan_artifact
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
-STATIC_DIR.mkdir(parents=True, exist_ok=True)
+if not STATIC_DIR.exists():
+    STATIC_DIR.mkdir(parents=True, exist_ok=True)
 METRICS_PATH = ROOT_DIR / "models" / "url_metrics.json"
 
 ALLOWED_EXTS = {".pdf", ".eml", ".png", ".jpg", ".jpeg", ".webp", ".bmp"}
-MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
+IS_VERCEL = bool(os.getenv("VERCEL"))
+MAX_UPLOAD_BYTES = (4 if IS_VERCEL else 10) * 1024 * 1024
 
 _STATE = {
     "last_correlation_ms": 0.0,
@@ -51,6 +53,8 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
 def _ollama_reachable() -> bool:
+    if IS_VERCEL and not os.getenv("OLLAMA_HOST", "").strip():
+        return False
     raw = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")
     parsed = urlparse(raw if "://" in raw else f"http://{raw}")
     host = parsed.hostname or "127.0.0.1"
@@ -116,7 +120,8 @@ def _run_full_pipeline_for_bytes(raw_bytes: bytes, filename: str, window_minutes
             detail=f"Unsupported file type '{ext}'. Allowed: {', '.join(sorted(ALLOWED_EXTS))}",
         )
     if len(raw_bytes) > MAX_UPLOAD_BYTES:
-        raise HTTPException(status_code=400, detail="File exceeds 10 MB limit.")
+        limit_mb = MAX_UPLOAD_BYTES // (1024 * 1024)
+        raise HTTPException(status_code=400, detail=f"File exceeds {limit_mb} MB limit.")
 
     t0 = time.perf_counter()
     _ensure_logins_loaded()

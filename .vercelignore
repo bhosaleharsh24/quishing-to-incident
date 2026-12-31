@@ -1,0 +1,8 @@
+.venv
+.git
+__pycache__
+**/__pycache__
+*.pyc
+.env
+.env.*
+data/incidents.db

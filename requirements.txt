@@ -1,12 +1,11 @@
-fastapi[standard]
-opencv-python
+fastapi
+uvicorn
+python-multipart
+opencv-python-headless
 zxing-cpp
-pymupdf
-xgboost
-shap
+pymupdf>=1.25,<2
+xgboost-cpu>=3.0; sys_platform == "linux" or sys_platform == "win32"
+xgboost>=3.0; sys_platform != "linux" and sys_platform != "win32"
 scikit-learn
 duckdb
-pandas
 numpy
-qrcode
-pillow

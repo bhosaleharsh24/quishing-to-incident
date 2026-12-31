@@ -3,8 +3,12 @@ import sys
 from pathlib import Path
 
 import numpy as np
-import shap
 import xgboost as xgb
+
+try:
+    import shap
+except ImportError:
+    shap = None
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
@@ -83,26 +87,28 @@ def _get_model() -> xgb.XGBClassifier:
 
 def _compute_shap_row(model: xgb.XGBClassifier, X: np.ndarray) -> tuple[np.ndarray, str]:
     global _EXPLAINER
-    try:
-        if _EXPLAINER is None:
-            _EXPLAINER = shap.TreeExplainer(model)
-        sv = _EXPLAINER.shap_values(X)
-        if isinstance(sv, list):
-            row = np.asarray(sv[1], dtype=float)[0]
-        else:
-            arr = np.asarray(sv, dtype=float)
-            if arr.ndim == 3:
-                row = arr[0, :, 1]
-            elif arr.ndim == 2:
-                row = arr[0]
+    if shap is not None:
+        try:
+            if _EXPLAINER is None:
+                _EXPLAINER = shap.TreeExplainer(model)
+            sv = _EXPLAINER.shap_values(X)
+            if isinstance(sv, list):
+                row = np.asarray(sv[1], dtype=float)[0]
             else:
-                row = arr
-        return row, "shap.TreeExplainer"
-    except Exception:
-        # Exact TreeSHAP directly from XGBoost if SHAP hits a version format quirk
-        dmat = xgb.DMatrix(X, feature_names=FEATURE_NAMES)
-        contribs = model.get_booster().predict(dmat, pred_contribs=True)
-        return np.asarray(contribs[0, :-1], dtype=float), "xgboost-TreeSHAP"
+                arr = np.asarray(sv, dtype=float)
+                if arr.ndim == 3:
+                    row = arr[0, :, 1]
+                elif arr.ndim == 2:
+                    row = arr[0]
+                else:
+                    row = arr
+            return row, "shap.TreeExplainer"
+        except Exception:
+            pass
+    # Exact TreeSHAP directly from XGBoost (works without the heavy shap/pandas deps)
+    dmat = xgb.DMatrix(X, feature_names=FEATURE_NAMES)
+    contribs = model.get_booster().predict(dmat, pred_contribs=True)
+    return np.asarray(contribs[0, :-1], dtype=float), "xgboost-TreeSHAP"
 
 
 def _format_reason(feat: str, val: float, shap_val: float) -> str:

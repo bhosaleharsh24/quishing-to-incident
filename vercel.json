@@ -3,7 +3,7 @@
   "functions": {
     "app/main.py": {
       "maxDuration": 60,
-      "excludeFiles": "{.venv/**,.git/**,__pycache__/**,**/__pycache__/**,generate_data.py,requirements-dev.txt,README.md,data/incidents.db}"
+      "excludeFiles": "{.git,.git/**,**/.git/**,.venv/**,__pycache__/**,**/__pycache__/**,**/*.pyc,generate_data.py,requirements-dev.txt,README.md,data/incidents.db}"
     }
   }
 }

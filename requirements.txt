@@ -1,7 +1,7 @@
 fastapi
 uvicorn
 python-multipart
-opencv-python-headless
+pillow
 zxing-cpp
 pymupdf>=1.25,<2
 xgboost-cpu>=3.0; sys_platform == "linux" or sys_platform == "win32"

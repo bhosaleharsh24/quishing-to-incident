@@ -1,4 +1,5 @@
 import html
+import io
 import re
 import sys
 from datetime import datetime
@@ -7,9 +8,19 @@ from email.parser import BytesParser
 from email.utils import parseaddr, parsedate_to_datetime
 from pathlib import Path
 
-import cv2
 import numpy as np
 import zxingcpp
+
+try:
+    import cv2
+except ImportError:
+    cv2 = None
+
+try:
+    from PIL import Image, ImageOps
+except ImportError:
+    Image = None
+    ImageOps = None
 
 try:
     import pymupdf
@@ -87,10 +98,57 @@ def _decode_qr_from_bgr(img_bgr: np.ndarray) -> tuple[list[str], str]:
     return found, decoder
 
 
+def _decode_qr_from_pil(pil_img) -> tuple[list[str], str]:
+    """Decode QR codes using Pillow + zxing-cpp (lightweight serverless path)."""
+    if pil_img is None or pil_img.size[0] == 0 or pil_img.size[1] == 0:
+        return [], "none"
+
+    found: list[str] = []
+    decoder = "none"
+
+    gray = pil_img.convert("L")
+
+    # 1. Primary decode: zxing-cpp on grayscale PIL image
+    for res in zxingcpp.read_barcodes(gray):
+        text = (res.text or "").strip()
+        if text and text not in found:
+            found.append(text)
+            decoder = "zxing-cpp"
+
+    # 2. Retry with autocontrast for low-contrast QRs
+    if not found and ImageOps is not None:
+        boosted = ImageOps.autocontrast(gray)
+        for res in zxingcpp.read_barcodes(boosted):
+            text = (res.text or "").strip()
+            if text and text not in found:
+                found.append(text)
+                decoder = "pillow+zxing-cpp"
+
+    # 3. Retry with simple mean threshold via NumPy
+    if not found:
+        arr = np.asarray(gray, dtype=np.uint8)
+        bw = (arr > float(np.mean(arr))).astype(np.uint8) * 255
+        for res in zxingcpp.read_barcodes(bw):
+            text = (res.text or "").strip()
+            if text and text not in found:
+                found.append(text)
+                decoder = "pillow+zxing-cpp"
+
+    return found, decoder
+
+
 def _decode_image_bytes(raw_bytes: bytes) -> tuple[list[str], str]:
-    arr = np.frombuffer(raw_bytes, dtype=np.uint8)
-    img_bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
-    return _decode_qr_from_bgr(img_bgr)
+    if cv2 is not None:
+        arr = np.frombuffer(raw_bytes, dtype=np.uint8)
+        img_bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+        return _decode_qr_from_bgr(img_bgr)
+    if Image is None:
+        raise RuntimeError("Neither OpenCV (cv2) nor Pillow (PIL) is installed to decode images.")
+    try:
+        with Image.open(io.BytesIO(raw_bytes)) as img:
+            return _decode_qr_from_pil(img.copy())
+    except Exception:
+        return [], "none"
 
 
 def _extract_headers_from_text(text: str) -> dict[str, str]:
@@ -117,17 +175,31 @@ def _scan_pdf(raw_bytes: bytes, filename: str) -> dict:
         for page in doc:
             text_parts.append(page.get_text())
             pix = page.get_pixmap(matrix=pymupdf.Matrix(2, 2), alpha=False)
-            arr = np.frombuffer(pix.samples, dtype=np.uint8).reshape(
-                pix.height, pix.width, pix.n
-            )
-            if pix.n == 3:
-                img_bgr = cv2.cvtColor(arr, cv2.COLOR_RGB2BGR)
-            elif pix.n == 1:
-                img_bgr = cv2.cvtColor(arr, cv2.COLOR_GRAY2BGR)
+            if cv2 is not None:
+                arr = np.frombuffer(pix.samples, dtype=np.uint8).reshape(
+                    pix.height, pix.width, pix.n
+                )
+                if pix.n == 3:
+                    img_bgr = cv2.cvtColor(arr, cv2.COLOR_RGB2BGR)
+                elif pix.n == 1:
+                    img_bgr = cv2.cvtColor(arr, cv2.COLOR_GRAY2BGR)
+                else:
+                    img_bgr = cv2.cvtColor(arr, cv2.COLOR_RGBA2BGR)
+                urls, dec = _decode_qr_from_bgr(img_bgr)
+            elif Image is not None:
+                mode = {1: "L", 3: "RGB", 4: "RGBA"}.get(pix.n, "RGB")
+                pil_img = Image.frombytes(mode, (pix.width, pix.height), pix.samples)
+                urls, dec = _decode_qr_from_pil(pil_img)
             else:
-                img_bgr = cv2.cvtColor(arr, cv2.COLOR_RGBA2BGR)
-
-            urls, dec = _decode_qr_from_bgr(img_bgr)
+                arr = np.frombuffer(pix.samples, dtype=np.uint8).reshape(
+                    pix.height, pix.width, pix.n
+                )
+                urls, dec = [], "none"
+                for res in zxingcpp.read_barcodes(arr):
+                    text = (res.text or "").strip()
+                    if text and text not in urls:
+                        urls.append(text)
+                        dec = "zxing-cpp"
             for u in urls:
                 if u not in qr_urls:
                     qr_urls.append(u)

@@ -1,5 +1,5 @@
 -r requirements.txt
+opencv-python-headless
 shap
 pandas
 qrcode
-pillow
